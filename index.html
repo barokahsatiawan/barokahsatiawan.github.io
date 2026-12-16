@@ -846,7 +846,7 @@ const tabsClick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dat
    if(view==='quotes'){mi.append(fg,oc)}else if(fg.parentNode===mi){vc.append(fg,oc)}}
   $('chartIcons').style.visibility=$('chartIcons2').style.visibility=(view==='chart'||view==='quotes')?'visible':'hidden';
   $('bar').style.display=(view==='trade'||view==='history'||view==='settings')?'none':'';
-  $('ttl').textContent=(view==='chart')?$('lTf').textContent:b.textContent.trim();render()};
+  $('ttl').textContent=(view==='chart')?$('lTf').textContent:b.textContent.trim();render();if(window.__vpFix)window.__vpFix()};
 $('tabs').onclick=e=>{if(performance.now()-tabStamp<600)return;tabsClick(e)};
 $('tabs').addEventListener('pointerdown',e=>{tabDown=e.target.closest('[data-v]');try{const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))ae.blur()}catch(_){}});
 $('tabs').addEventListener('pointerup',e=>{const b=e.target.closest('[data-v]');if(b&&b===tabDown){tabStamp=performance.now();tabsClick(e)}tabDown=null});
@@ -1059,7 +1059,9 @@ window.addEventListener('pagehide',stSave);
    // selalu kembalikan ke 0: di iPhone layar bisa tetap tergeser walau scrollY sudah 0 (yang bergeser visualViewport)
    window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
    if(vv&&vv.offsetTop>0){window.scrollTo(0,1);window.scrollTo(0,0)}
-   unstick()};
+   unstick();relayer()};
+ const relayer=()=>{const app=document.querySelector('.app');if(!app)return;app.style.transform='translateZ(0)';void app.offsetHeight;requestAnimationFrame(()=>{app.style.transform='';void app.offsetHeight})};
+ window.__vpFix=()=>{const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))ae.blur();requestAnimationFrame(reset);setTimeout(reset,250);setTimeout(reset,700)};
  const later=()=>{setTimeout(reset,60);setTimeout(reset,350);setTimeout(reset,800)};
  document.addEventListener('focusout',later,true);
  document.addEventListener('change',e=>{if(e.target&&e.target.matches&&e.target.matches('input,select'))later()},true);
