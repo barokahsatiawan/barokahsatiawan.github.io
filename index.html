@@ -573,7 +573,7 @@ function stgView(){
 const SC=(c,x)=>`<div class="tlsc ${x||''}">${c}</div>`,SB=(t,a,x,k)=>`<button class="tlsb ${x||''}" data-a="${a}"${k!=null?` data-k="${k}"`:''}>${t}</button>`;
 const lineKV=(k,v)=>`<div class="tlkv"><span>${k}</span><b>${v}</b></div>`;
 function tlSheet(){
-  const o=tlO,root=$('tlo');if(!o){root.className='';root.innerHTML='';return}
+  const o=tlO,root=$('tlo');if(!o){const ae=document.activeElement;const had=ae&&root.contains(ae);if(had)ae.blur();root.className='';root.innerHTML='';if(had)setTimeout(()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0},60);return}
   const a=tlAcc(),b=tlBrk(a),A=acct();let h='';
   if(o.k==='acc'){
     const dep=txns.filter(x=>x.kind==='DEPOSIT').reduce((s,x)=>s+x.amount,0),wd=txns.filter(x=>x.kind==='WITHDRAWAL').reduce((s,x)=>s+x.amount,0),pr=history.reduce((s,x)=>s+x.profit,0);
@@ -1027,7 +1027,25 @@ $('syOff').onclick=()=>{SYNC.want=false;syStop();try{localStorage.removeItem('mt
 function syAuto(){try{const s=JSON.parse(localStorage.getItem('mt5sim_sync')||'null');if(s&&s.code){if(s.role==='join')$('syncCode').value=s.code.toUpperCase();syStart(s.role,s.code,true);syStatus('Menyambung lagi ke kode '+s.code.toUpperCase()+'…')}}catch(e){}}
 setTimeout(syAuto,900);
 for(const k of SYMF)$(k).addEventListener('change',()=>{symShow();symSave()});$('symI').addEventListener('change',()=>{symLoad();symShow()});
-startup();
+/* ---------- simpan keadaan simulasi (agar tidak hilang saat aplikasi ditutup) ---------- */
+const ST_KEY='mt5sim_state';let stDirty=false,stReady=false;
+const stId=()=>bars.length?bars.length+'|'+bars[0].t+'|'+bars[bars.length-1].t:'';
+function stSave(){if(!stReady||!bars.length||!live)return;try{localStorage.setItem(ST_KEY,JSON.stringify({v:1,id:stId(),ci,from,balance,bal0,seq,positions,pend,history,txns,tlTx,zoneLog,zoneUsed,zoneNo,rects,jr:jr.slice(-500),act:TL.act,accs:TL.accs.map(a=>({id:a.id,bal:a.bal,hist:a.hist,tx:a.tx}))}));stDirty=false}catch(e){}}
+function stRestore(){
+  try{const o=JSON.parse(localStorage.getItem(ST_KEY)||'null');
+    if(o&&o.v===1&&o.id===stId()&&!(typeof SYNC!=='undefined'&&SYNC.conn)&&o.ci>=0&&o.ci<bars.length){
+      pause();ci=o.ci;from=Math.min(o.from??ci,ci);balance=o.balance;bal0=o.bal0;seq=o.seq||1;positions=o.positions||[];pend=o.pend||[];history=o.history||[];
+      txns=o.txns&&o.txns.length?o.txns:txns;tlTx=o.tlTx||txns.length;zoneLog=o.zoneLog||[];zoneUsed=o.zoneUsed||[];zoneNo=o.zoneNo||0;rects=o.rects||[];if(o.jr)jr=o.jr;
+      if(o.accs)for(const q of o.accs){const a=TL.accs.find(x=>x.id===q.id);if(a){a.bal=q.bal;a.hist=q.hist;a.tx=q.tx}}
+      snaps=[];openCandle();follow=true;fPin=null;tlSig='';render()}
+  }catch(e){}
+  stReady=true}
+setInterval(()=>{if(stDirty)stSave()},3000);
+{const _r=render;render=function(){_r.apply(this,arguments);stDirty=true}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stSave()});
+window.addEventListener('pagehide',stSave);
+
+startup().then(stRestore,stRestore);
 // gambar ulang setelah Roboto selesai dimuat (tanpa sempat tampil dengan font cadangan)
 Promise.all([document.fonts.load('500 10.8px "Roboto"'),document.fonts.ready]).catch(()=>{}).then(()=>{fontOK=true;render()});
 }
