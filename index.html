@@ -70,7 +70,7 @@ input{background:var(--card);border:1px solid var(--inBr);border-radius:10px;min
 :root[data-theme="light"] .tlcd2{background:radial-gradient(120% 60% at 50% 45%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),rgba(242,242,247,.82);box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 20px 60px rgba(0,0,0,.25)}
 .tlcd2 b{display:block;font-size:20px;font-weight:700;margin-bottom:8px;color:var(--ink)}.tlcd2 p{margin:0 0 18px;font-size:16px;line-height:1.3;color:#8E8E93}
 .tlcd2 button{display:block;width:100%;height:46px;margin-top:10px;border:0;border-radius:999px;background:rgba(120,120,128,.32);color:var(--ink);font:inherit;font-size:18px;font-weight:700;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;transition:transform .35s cubic-bezier(.2,.9,.25,1),background-color .35s ease}.tlcd2 button:active{background:rgba(120,120,128,.55);transform:scale(.97);transition:transform .12s ease-out,background-color .08s}
-.tlcd2 .tlin{height:44px;margin:0 0 4px}
+.tlcd2 .tlin{height:44px;margin:0 0 4px}.tlamt{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin:0 0 8px!important}.tlamt.ph{color:#8E8E93;font-weight:400;font-size:17px}.tlkp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 4px}.tlcd2 .tlkp button{height:42px;margin:0;font-size:20px;touch-action:manipulation}
 @-webkit-keyframes tlz{from{opacity:0;-webkit-transform:translate(-50%,-50%) scale(.92)}to{opacity:1;-webkit-transform:translate(-50%,-50%)}}
 @keyframes tlz{from{opacity:0;transform:translate(-50%,-50%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%)}}
 .tlhb,.tlg,.tlsr,.tlac,.tlr,.tlbo,.tlac2 button,.tlb button,.tlsb,.tlop{transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.25,1),background-color .3s ease,box-shadow .3s ease}
@@ -530,6 +530,7 @@ function mKids(a,b){const an=a.childNodes,bn=b.childNodes;
     mKids(y,x)}
   while(an.length>bn.length)a.removeChild(a.lastChild)}
 function tradeView(){
+  if(tlO&&(tlO.k==='fund'||tlO.k==='baldlg')&&$('trade').firstChild)return; // jangan gambar ulang di belakang dialog blur (berat di iPhone)
   const a=acct(),hasPos=positions.length>0,pO=pend.some(o=>!o.hidden),zs=zoneHTML(),hasOrd=pO||pend.some(o=>o.hidden)||!!zs;
   const el=$('trade'),st=el.scrollTop;
   const row=(l,v)=>`<div class="tls"><span>${l}</span><span>${v}</span></div>`;
@@ -578,7 +579,7 @@ function tlSheet(){
   if(o.k==='acc'){
     const dep=txns.filter(x=>x.kind==='DEPOSIT').reduce((s,x)=>s+x.amount,0),wd=txns.filter(x=>x.kind==='WITHDRAWAL').reduce((s,x)=>s+x.amount,0),pr=history.reduce((s,x)=>s+x.profit,0);
     h=SC(`<div class="tlah"><span class="tlav">${esc((a.name||'D')[0])}</span><span><b>${esc(a.name)}</b><small>${a.broker} · ${esc(a.server)} · ${esc(a.login)}</small></span></div>`+lineKV(T('balance'),m2(balance)+' USD')+lineKV(T('equity'),m2(A.eq)+' USD')+lineKV(T('deposit'),m2(dep)+' USD')+lineKV(T('withdraw'),m2(-wd)+' USD')+lineKV(T('profit'),m2(pr)+' USD')+lineKV(T('leverage'),'1:'+(num('lev')||500))+`<p class="tlnt">${T('sheetAcc')}</p>`)
-    +SC(`<div class="tlcap">${T('funds')}</div><div style="padding:8px 16px"><input id="tlAmt" class="tlin" inputmode="decimal" placeholder="${T('amount')}"></div><div class="tlg2"><button data-a="dep" style="color:#3D8BFF">${T('deposit')}</button><button data-a="wd" style="color:#E5533D">${T('withdraw')}</button></div>`,'mt')
+    +SC(`<div class="tlcap">${T('funds')}</div><div class="tlg2"><button data-a="fopen" data-k="DEPOSIT" style="color:#3D8BFF">${T('deposit')}</button><button data-a="fopen" data-k="WITHDRAWAL" style="color:#E5533D">${T('withdraw')}</button></div>`,'mt')
     +SC(`<div class="tlcap">${T('accounts')}</div>`+TL.accs.map(x=>{const act=x.id===TL.act,bl=act?balance:(x.bal!=null?x.bal:null);return `<div class="tlai"><button data-a="useacc" data-k="${x.id}"${act?' disabled':''}><span><b>${esc(x.name)}</b><small>${x.broker} · ${esc(x.server)} · ${esc(x.login)}</small></span>${act?'<span style="color:#3D8BFF">✓</span>':`<span class="hc2">${bl!=null?m2(bl):''}</span>`}</button>${!act&&TL.accs.length>1?`<button class="tlx" data-a="delacc" data-k="${x.id}" aria-label="${T('delAcc')}">×</button>`:''}</div>`}).join(''),'mt')
     +SC(SB(T('close'),'x','strong'),'mt');
   }else if(o.k==='order'){
@@ -590,7 +591,7 @@ function tlSheet(){
     h=`<div class="tlcd2"><b>${T('balTitle')}</b><p>${T('balDesc')}</p><button data-a="fopen" data-k="DEPOSIT">${T('deposit')}</button><button data-a="fopen" data-k="WITHDRAWAL">${T('withdraw')}</button><button data-a="x">${T('cancel')}</button></div>`;
   }else if(o.k==='fund'){
     const dp=o.t==='DEPOSIT';
-    h=`<div class="tlcd2"><b>${dp?T('deposit'):T('withdraw')}</b><p>${T('funds')}</p><input id="tlAmt" class="tlin" inputmode="decimal" placeholder="${T('amount')}" style="margin:0 0 10px"><button data-a="${dp?'dep':'wd'}" style="color:${dp?'#3D8BFF':'#E5533D'}">${dp?T('deposit'):T('withdraw')}</button><button data-a="x">${T('cancel')}</button></div>`;
+    h=`<div class="tlcd2"><b>${dp?T('deposit'):T('withdraw')}</b><p>${T('funds')}</p><div id="tlAmt" class="tlin tlamt" data-ph="${T('amount')}"></div><div class="tlkp">${['1','2','3','4','5','6','7','8','9','.','0','del'].map(d=>`<button data-a="kp" data-k="${d}">${d==='del'?'⌫':d}</button>`).join('')}</div><button data-a="${dp?'dep':'wd'}" style="color:${dp?'#3D8BFF':'#E5533D'}">${dp?T('deposit'):T('withdraw')}</button><button data-a="x">${T('cancel')}</button></div>`;
   }else if(o.k==='bulk'){
     h=SC(`<div class="tlbh">${T('bulk')}</div>`+`<button class="tlbo" data-a="closeall">${T('closeAll')}</button><button class="tlbo" data-a="closeloss">${T('closeLoss')}</button>`)+SC(`<button class="tlbo tlbc" data-a="x">${T('cancel')}</button>`,'mt');
   }else if(o.k==='lang'){
@@ -632,8 +633,10 @@ function tlSwitch(id,ask){
   if(snaps.length){const z=snaps[snaps.length-1];snaps=[z];z.balance=balance;z.history=cl(history);z.tx=cl(txns);z.positions=[]}
   jadd('Account '+B.name+' ('+B.login+')');tlSig='';stgView();acFill();tlSheet();render();
 }
+let tlAmtV='';
+function tlAmtShow(){const e=$('tlAmt');if(!e)return;e.textContent=tlAmtV||e.dataset.ph||'';e.classList.toggle('ph',!tlAmtV)}
 function tlMove(kind){
-  const v=Math.round((parseFloat(($('tlAmt')||{}).value)||0)*100)/100;if(!(v>=1))return;
+  const v=Math.round((parseFloat(tlAmtV)||0)*100)/100;if(!(v>=1)){toast(T('amount'));return}
   if(kind==='WITHDRAWAL'){const A=acct();if(v>A.eq-A.mg+1e-9){toast(T('noFree'));return}}
   balance=Math.round((balance+(kind==='DEPOSIT'?v:-v))*100)/100;
   txns.push({id:++tlTx,kind,amount:v,t:tlNow(),ref:String(Math.floor(1e8+Math.random()*9e8))});
@@ -649,7 +652,8 @@ function tlClick(e){
   if(a==='x'){tlO=null;tlSheet();return}
   if(a==='wallet'){tlO={k:'acc'};tlSheet()}else if(a==='neworder'){tlO={k:'order'};tlSheet()}
   else if(a==='baldlg'){tlO={k:'baldlg'};tlSheet()}
-  else if(a==='fopen'){tlO={k:'fund',t:k};tlSheet();const i=$('tlAmt');if(i)i.focus()}
+  else if(a==='fopen'){const ae=document.activeElement;if(ae&&ae.blur)ae.blur();tlAmtV='';tlO={k:'fund',t:k};tlSheet();tlAmtShow()}
+  else if(a==='kp'){if(k==='del')tlAmtV=tlAmtV.slice(0,-1);else if(k==='.'){if(!tlAmtV.includes('.'))tlAmtV=(tlAmtV||'0')+'.'}else{const n=tlAmtV+k,d=n.split('.');if(d[0].replace(/^0+/,'').length<=9&&(!d[1]||d[1].length<=2))tlAmtV=n.replace(/^0+(?=\d)/,'')}tlAmtShow()}
   else if(a==='bulk'){tlO={k:'bulk'};tlSheet()}
   else if(a==='closeall'){tlO=null;tlSheet();closeAll()}
   else if(a==='closeloss'){tlO=null;tlSheet();const L=positions.filter(p=>pl(p)<0);if(L.length){let v=0;for(const p of L){v+=pl(p);close(p.id,'')}toast('Tutup rugi: '+L.length+' posisi '+sg(v)+' USD');render()}}
