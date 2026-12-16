@@ -1044,9 +1044,9 @@ function stRestore(){
       pause();ci=o.ci;from=Math.min(o.from??ci,ci);balance=o.balance;bal0=o.bal0;seq=o.seq||1;positions=o.positions||[];pend=o.pend||[];history=o.history||[];
       txns=o.txns&&o.txns.length?o.txns:txns;tlTx=o.tlTx||txns.length;zoneLog=o.zoneLog||[];zoneUsed=o.zoneUsed||[];zoneNo=o.zoneNo||0;rects=o.rects||[];if(o.jr)jr=o.jr;
       if(o.accs)for(const q of o.accs){const a=TL.accs.find(x=>x.id===q.id);if(a){a.bal=q.bal;a.hist=q.hist;a.tx=q.tx}}
-      snaps=[];openCandle();follow=true;fPin=null;tlSig='';render()}
+      snaps=[];openCandle();follow=true;fPin=null;tlSig='';render();stReady=true;return true}
   }catch(e){}
-  stReady=true}
+  stReady=true;return false}
 setInterval(()=>{if(stDirty)stSave()},3000);
 {const _r=render;render=function(){_r.apply(this,arguments);stDirty=true}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stSave()});
@@ -1072,7 +1072,29 @@ window.addEventListener('pagehide',stSave);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')later()});
  window.addEventListener('pageshow',later);}
 
-startup().then(stRestore,stRestore);
+/* ---------- simpan pengaturan Quotes supaya tidak kembali ke bawaan saat aplikasi ditutup ---------- */
+const INP_KEY='mt5sim_inputs',INP_IDS=['symI','descI','start','pre','bal0','spr','cs','lev','lmin','lstep','tpc','eSL','eTP','azMode','azN','azTP','azSL','tpB1','tpS1','tpB2','tpS2','tpB3','tpS3','scheme','cdn','ohlcOn'];
+let inpReady=false;
+function inpSave(){if(!inpReady)return;try{const o={};for(const k of INP_IDS){const e=$(k);if(e)o[k]=e.value}localStorage.setItem(INP_KEY,JSON.stringify(o))}catch(e){}}
+function inpApply(restored){
+  let o=null;try{o=JSON.parse(localStorage.getItem(INP_KEY)||'null')}catch(e){}
+  if(o){const b0=$('bal0').value,st0=$('start').value;
+    if(o.symI!=null&&o.symI!==$('symI').value){$('symI').value=o.symI;try{symLoad()}catch(e){}}
+    for(const k of INP_IDS){const e=$(k);if(!e||o[k]==null||k==='symI')continue;
+      if(k==='start'){const v=o[k];if(!v||(e.min&&v<e.min)||(e.max&&v>e.max))continue}
+      if(e.tagName==='SELECT'&&![...e.options].some(x=>x.value===o[k]))continue;
+      e.value=o[k]}
+    try{symShow();$('lSym').textContent=$('symI').value||'SYMBOL';$('lDesc').textContent=$('descI').value}catch(e){}
+    if(!restored&&bars.length&&($('bal0').value!==b0||$('start').value!==st0)){try{restart()}catch(e){}}
+    try{draw()}catch(e){}}
+  inpReady=true;inpSave()}
+{const _lb2=loadBars;loadBars=function(){const r=_lb2.apply(this,arguments);if(inpReady)setTimeout(inpSave,0);return r}}
+document.addEventListener('change',e=>{if(e.target&&INP_IDS.includes(e.target.id))setTimeout(inpSave,0)},true);
+document.addEventListener('input',e=>{if(e.target&&INP_IDS.includes(e.target.id))setTimeout(inpSave,0)},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')inpSave()});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+startup().then(()=>{let r=false;try{r=stRestore()}catch(e){}inpApply(r)},()=>{let r=false;try{r=stRestore()}catch(e){}inpApply(r)});
 // gambar ulang setelah Roboto selesai dimuat (tanpa sempat tampil dengan font cadangan)
 Promise.all([document.fonts.load('500 10.8px "Roboto"'),document.fonts.ready]).catch(()=>{}).then(()=>{fontOK=true;render()});
 }
