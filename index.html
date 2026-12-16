@@ -1045,6 +1045,17 @@ setInterval(()=>{if(stDirty)stSave()},3000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stSave()});
 window.addEventListener('pagehide',stSave);
 
+/* ---------- iOS (home screen): setelah keyboard tertutup, halaman kadang tetap tergeser
+   sehingga ketukan meleset dan tombol terasa tidak bisa ditekan. Kembalikan posisi ke 0. ---------- */
+{const typing=()=>{const e=document.activeElement;return !!e&&(e.tagName==='INPUT'||e.tagName==='TEXTAREA'||e.tagName==='SELECT'||e.isContentEditable)};
+ const reset=()=>{if(typing())return;if(window.scrollY||window.scrollX||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}};
+ const later=()=>{setTimeout(reset,60);setTimeout(reset,350);setTimeout(reset,800)};
+ document.addEventListener('focusout',later,true);
+ window.addEventListener('scroll',()=>{if(!typing())reset()},{passive:true});
+ if(window.visualViewport){let h0=visualViewport.height;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;if(h>h0+80)later();h0=h})}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')later()});
+ window.addEventListener('pageshow',later);}
+
 startup().then(stRestore,stRestore);
 // gambar ulang setelah Roboto selesai dimuat (tanpa sempat tampil dengan font cadangan)
 Promise.all([document.fonts.load('500 10.8px "Roboto"'),document.fonts.ready]).catch(()=>{}).then(()=>{fontOK=true;render()});
