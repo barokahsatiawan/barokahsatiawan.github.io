@@ -499,7 +499,7 @@ const m2=v=>{const t=money(v);return /^-[0\s.]*$/.test(t)?t.slice(1):t};
 const ARW='<svg viewBox="0 0 20 10" class="tla" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h17.5M14.5 1.5 18.5 5l-4 3.5"/></svg>';
 const tlNow=()=>live?nowT():0;
 function jadd(text){jr.push({t:tlNow(),text});if(jr.length>400)jr.shift()}
-function tlInitTx(){txns=[{id:++tlTx,kind:'DEPOSIT',amount:bal0,t:live?live.t:0,ref:'NULL'}]}
+function tlInitTx(){txns=[{id:++tlTx,kind:'DEPOSIT',amount:bal0,t:live?live.t:0,ref:String(Math.floor(1e8+Math.random()*9e8))}]}
 {const _op=openPos;openPos=function(side,lot,sl,tp){const r=_op.apply(this,arguments);const p=positions[positions.length-1];if(p)jadd(side.toUpperCase()+' '+lot.toFixed(2)+' '+symN()+' @ '+fp(p.open)+(sl!=null?' · S/L '+fp(sl):'')+(tp!=null?' · T/P '+fp(tp):''));return r};
  const _cl=close;close=function(id,why){const n=history.length;const r=_cl.apply(this,arguments);if(history.length>n){const h=history[0];jadd('Close '+h.side.toUpperCase()+' '+h.lot.toFixed(2)+' @ '+fp(h.close)+' · '+sg(h.profit)+' USD'+(h.why?' ('+h.why+')':''))}return r};
  const _rs=restart;restart=function(){_rs.apply(this,arguments);jr=[];tlInitTx();snaps.forEach(z=>z.tx=cl(txns));for(const q of TL.accs){q.bal=null;q.hist=null;q.tx=null}jadd('Simulation started · '+symN());tlSig='';render()}}
@@ -507,7 +507,7 @@ const inPer=t=>{if(!tlPer)return true;const n=tlNow();if(tlPer===1){const a=D(t)
 const pnlTone=v=>v<0?RED:BLU;
 const tlRow=(a,title,sub,right,tone,time)=>`<button class="tlr" ${a}><span class="l"><span class="hc t1">${title}</span><span class="ht t2">${sub}</span></span><span class="r"><span class="hc t1" style="color:${tone}">${right}</span><span class="ht t2">${time}</span></span></button>`;
 const sideTxt=(side,lot,suf)=>esc(symN())+' <span style="color:'+(side==='buy'?BLU:RED)+'">'+side+' '+lot.toFixed(2)+(suf||'')+'</span>';
-const txCm=x=>{if(tlAcc().txType==='2')return x.kind==='DEPOSIT'?'Deposit-ID-Banking-CPS':'Withdraw-ID-Banking-CPS';const b=tlBrk();return b.cm(x.kind,/^\d+$/.test(x.ref||'')?x.ref:'')};
+const txCm=x=>{if(tlAcc().txType==='2')return x.kind==='DEPOSIT'?'Deposit-ID-Banking-CPS':'Withdraw-ID-Banking-CPS';if(!/^\d+$/.test(x.ref||''))x.ref=String(Math.floor(1e8+Math.random()*9e8));const b=tlBrk();return b.cm(x.kind,x.ref)};
 const txTick=x=>'15'+String(x.id).padStart(8,'0');
 const SORTI='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M3.5 16.5 7 20l3.5-3.5M13.5 7h7M13.5 12h7M13.5 17h7"/></svg>';
 const CLKI='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>';
