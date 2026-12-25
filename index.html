@@ -788,7 +788,7 @@ function drawRR(r,x,y){
   const box=(c,a,b)=>{ctx.fillStyle=c;ctx.fillRect(xa,Math.min(a,b),w,Math.abs(a-b))},line=(c,v)=>{ctx.fillStyle=c;ctx.fillRect(xa,Math.round(v)-.5,w,1)};
   box('rgba(38,166,154,.24)',ye,yt);box('rgba(239,83,80,.30)',ye,ys);
   if(f!=null&&f!==r.p1)box((f>r.p1)===(r.p2>r.p1)?'rgba(120,205,190,.30)':'rgba(255,120,120,.30)',ye,y(f));
-  line('#26a69a',yt);line('#ef5350',ys);line('#9a9aa0',ye)}
+  line('#9a9aa0',ye)}
 function draw(){if(!fontOK)return;ohlc();
   const dpr=devicePixelRatio||1,W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
