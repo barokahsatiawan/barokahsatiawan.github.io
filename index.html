@@ -776,6 +776,8 @@ let fontOK=false,axW=68,axRe=false;
 const PAL={dark:{bg:'#000',frame:'#48484A',axTx:'#e0e0e0',axTick:'#5a5a5e',tri:'#4a4a4e',corner:'#000',dots:'#e0e0e0',tagBg:'#000',bidTx:'#000',askLine:'#FFFFFF',askBg:'#fff',askTx:'#000',zLine:'#FFFFFF',zTagBg:'#fff',zTagTx:'#000',xhBg:'#3a3a3c',xhTx:'#fff',cdTx:'rgba(0,0,0,.62)',grid:null,wb:null},
  light:{bg:'#FFFFFF',frame:'#D0D0D0',axTx:'#333333',axTick:'#D0D0D0',tri:'#8e8e93',corner:'#FFFFFF',dots:'#333333',tagBg:'#FFFFFF',bidTx:'#FFFFFF',askLine:'#26A69A',askBg:'#26A69A',askTx:'#FFFFFF',zLine:'#8e8e93',zTagBg:'#8e8e93',zTagTx:'#FFFFFF',xhBg:'#E3E3E6',xhTx:'#222222',cdTx:'rgba(255,255,255,.85)',grid:'#E6E6E6',wb:{up:'#26A69A',dn:'#EF5350',line:'#EF5350',tag:'#EF5350'}}};
 let theme=document.documentElement.dataset.theme==='light'?'light':'dark';
+// batas zoom out: badan candle minimal 3 piksel layar + sumbu 1 piksel + celah, supaya tidak jadi garis
+const cwMin=()=>(devicePixelRatio||1)<1.5?4:3;
 function drawRR(r,x,y){
   const xa=x(Math.min(r.i1,r.i2))-cw/2,w=x(Math.max(r.i1,r.i2))+cw/2-xa,ye=y(r.p1),yt=y(r.p2),ys=y(rrSL(r)),f=rrFill(r);
   const box=(c,a,b)=>{ctx.fillStyle=c;ctx.fillRect(xa,Math.min(a,b),w,Math.abs(a-b))},line=(c,v)=>{ctx.fillStyle=c;ctx.fillRect(xa,Math.round(v)-.5,w,1)};
@@ -817,11 +819,16 @@ function draw(){if(!fontOK)return;ohlc();
   for(const r of rects){if(r.k==='rr'){drawRR(r,x,y);continue}const x1=x(r.i1)-cw/2,x2=x(r.i2)+cw/2,y1=y(r.p1),y2=y(r.p2);ctx.fillStyle='rgba(216,216,220,.92)';ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));
   }
   // candles
-  const bw=Math.max(1,Math.round(cw*.62));
-  for(const[i,b]of vis){const xx=Math.round(x(i)),col=b.c>=b.o?SC.up:SC.dn;ctx.fillStyle=col;
-    ctx.fillRect(xx,Math.round(y(b.h)),1,Math.max(1,Math.round(y(b.l)-y(b.h))));
-    const t=Math.round(y(Math.max(b.o,b.c))),h=Math.max(1,Math.round(Math.abs(y(b.o)-y(b.c))));
-    ctx.fillRect(xx-Math.floor(bw/2),t,bw,h)}
+  // digambar per piksel layar: badan dan sumbu selalu simetris, ada celah antar candle, tetap rapi saat di-zoom out
+  {ctx.save();ctx.setTransform(1,0,0,1,0,0);
+   const pw=cw*dpr,wD=pw>=14?Math.max(1,Math.round(dpr*.67)):1,mx=Math.max(1,Math.floor(pw)-Math.max(1,Math.round(dpr*.5)));
+   let bD=Math.round(pw*(pw<14?.72:.62));bD=Math.min(bD,mx);if(bD<wD)bD=wD;if((bD-wD)%2)bD=bD+1<=mx?bD+1:Math.max(wD,bD-1);
+   const hMin=Math.max(1,Math.round(dpr*.5)),lw=Math.floor(wD/2),lb=Math.floor(bD/2);
+   for(const[i,b]of vis){const cx=Math.round(x(i)*dpr);ctx.fillStyle=b.c>=b.o?SC.up:SC.dn;
+    const wt=Math.round(y(b.h)*dpr),wb=Math.round(y(b.l)*dpr);ctx.fillRect(cx-lw,wt,wD,Math.max(hMin,wb-wt));
+    let bt=Math.round(y(Math.max(b.o,b.c))*dpr),bb=Math.round(y(Math.min(b.o,b.c))*dpr);if(bb-bt<hMin){const m=(bt+bb)>>1;bt=m-(hMin>>1);bb=bt+hMin}
+    ctx.fillRect(cx-lb,bt,bD,bb-bt)}
+   ctx.restore()}
   // TP / SL lines
   const lv=[];ctx.setLineDash([4,3]);ctx.textBaseline='bottom';ctx.font=F.replace(/^500 11\.8px/,'600 10.5px');
   for(const p of positions)for(const[k,v]of[['TP',p.tp],['SL',p.sl]])if(v!=null){const yy=Math.round(y(v))+.5,yl=(Math.round(y(v)*dpr-.5)+.5)/dpr;ctx.lineWidth=1/dpr;ctx.setLineDash([4,4]);ctx.strokeStyle='#ea4d3c';ctx.beginPath();ctx.moveTo(0,yl);ctx.lineTo(cW,yl);ctx.stroke();ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.fillStyle='#ea4d3c';tx(k,4,yy-1);lv.push([yy,v])}
@@ -955,7 +962,7 @@ fig.addEventListener('pointerdown',e=>{if(e.target.closest('.rp'))return;try{fig
   g0={x:e.offsetX,e:endIdx,y0:e.offsetY,r0:[G.lo,G.hi],va:false}});
 fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;if(tap0&&Math.hypot(e.offsetX-tap0.x,e.offsetY-tap0.y)>7)tap0.m=true;pts.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(sld&&sldMove(e))return;
-  if(pts.size===2&&g0&&g0.pinch){const[a,b]=[...pts.values()];cw=Math.min(48,Math.max(1.2,g0.cw*Math.abs(a.x-b.x)/g0.pinch));draw();return}
+  if(pts.size===2&&g0&&g0.pinch){const[a,b]=[...pts.values()];cw=Math.min(48,Math.max(cwMin(),g0.cw*Math.abs(a.x-b.x)/g0.pinch));draw();return}
   if(mode==='x'){xh={x:e.offsetX,y:e.offsetY};draw();return}
   if(!g0)return;
   if(g0.vy!=null){vZoom(g0,e.offsetY-g0.vy);return}
@@ -966,7 +973,7 @@ const up=e=>{if(sld)sldEnd(e);if(tap0&&!tap0.m&&mode===''&&!drawing&&e.type==='p
 fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
 fig.addEventListener('dblclick',e=>{if(G.cW&&e.offsetX>G.cW)vFix=false;else{follow=true;fPin=null;fOff=null}draw()});
 let lastTap=0;fig.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;const n=Date.now();if(n-lastTap<300){if(G.cW&&e.offsetX>G.cW)vFix=false;else{follow=true;fPin=null;fOff=null}draw()}lastTap=n});
-fig.addEventListener('wheel',e=>{e.preventDefault();cw=Math.min(40,Math.max(2,cw*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
+fig.addEventListener('wheel',e=>{e.preventDefault();cw=Math.min(40,Math.max(cwMin(),cw*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
   if(e.key===' '){e.preventDefault();playing?pause():play()}else if(/^b$/i.test(e.key))order('buy');else if(/^s$/i.test(e.key))order('sell');else if(e.key==='ArrowRight'){pause();stepCandle()}else if(e.key==='ArrowLeft')back()});
 const ro=new ResizeObserver(draw);ro.observe(fig);
@@ -1000,7 +1007,7 @@ function syApply(m){
     if(m.H){const h=JSON.parse(m.H);positions=h[0];pend=h[1];history=h[2];rects=h[3];zoneLog=h[4];balance=h[5];bal0=h[6];seq=h[7];from=h[8];zoneNo=h[9]||0;zoneUsed=h[10]||[]}
     if(m.P)path=m.P;if(m.TT)tt=m.TT;
     if(m.S){snaps.length=Math.min(m.S.cut,snaps.length);for(const z of m.S.add)snaps.push(z)}
-    if(m.L){const L=m.L;ci=L.ci;tk=L.tk;cprog=L.cp||0;spdI=L.sp;cw=L.cw;follow=!!L.fo;fOff=L.fx!=null?L.fx:null;if(!follow)endIdx=L.ei;if(L.vf){vFix=true;vR=L.vf}else vFix=false;lastDir=L.ld;$('bSpd').textContent=SPEEDS[spdI][0];
+    if(m.L){const L=m.L;ci=L.ci;tk=L.tk;cprog=L.cp||0;spdI=L.sp;cw=Math.max(cwMin(),L.cw);follow=!!L.fo;fOff=L.fx!=null?L.fx:null;if(!follow)endIdx=L.ei;if(L.vf){vFix=true;vR=L.vf}else vFix=false;lastDir=L.ld;$('bSpd').textContent=SPEEDS[spdI][0];
       const b=bars[ci];if(b&&path.length){live={t:b.t,o:b.o,h:b.o,l:b.o,c:b.o};for(let k=0;k<tk&&k<path.length;k++){const v=path[k];live.c=v;if(v>live.h)live.h=v;if(v<live.l)live.l=v}}
       if(L.pl){remoteDriving=true;if(!playing)play()}else if(playing){pause()}}
     render();
