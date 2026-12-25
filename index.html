@@ -364,17 +364,19 @@ async function startup(){
 function randn(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())}
 function buildPath(b,n){
   n=Math.max(8,Math.min(6000,Math.round(n)));const q=10**digits,rg=Math.max(b.h-b.l,1/q);
-  const lowFirst=Math.random()<(b.c>=b.o?.62:.38);
-  const t1=.08+Math.random()*.4,t2=Math.min(.94,t1+.15+Math.random()*.4);
-  const W=[[0,b.o],[t1,lowFirst?b.l:b.h],[t2,lowFirst?b.h:b.l],[1,b.c]];
-  const out=new Array(n),sig=rg*.9/Math.sqrt(n);let w=[0];for(let k=1;k<=n;k++)w.push(w[k-1]+randn()*sig*(Math.random()<.04?3:1));
+  const lowFirst=Math.random()<(b.c>=b.o?.62:.38),e1=lowFirst?b.l:b.h,e2=lowFirst?b.h:b.l;
+  // ekstrem yang sama dengan open/close (candle tanpa sumbu) dicapai di awal/akhir candle
+  const t1=Math.abs(e1-b.o)<rg*.03?.01+Math.random()*.03:.08+Math.random()*.4,t2=Math.abs(e2-b.c)<rg*.03?.9+Math.random()*.07:Math.min(.94,t1+.15+Math.random()*.4);
+  const W=[[0,b.o],[t1,e1],[t2,e2],[1,b.c]];
+  // gaya tick MT5: volatilitas berkelompok (diam sebentar, lalu dorongan cepat), tanpa getaran acak di tiap tick
+  const out=new Array(n),sig=rg*.7/Math.sqrt(n);let w=[0],u=[0],lv=0;
+  for(let k=1;k<=n;k++){lv=.94*lv+.17*randn();const m=Math.random()<.3?0:Math.min(3,Math.exp(lv));w.push(w[k-1]+randn()*sig*m);u.push(u[k-1]+m*m+.05)}
   let seg=0;
   for(let k=1;k<=n;k++){
     const x=k/n;while(seg<2&&x>W[seg+1][0])seg++;
-    const a=W[seg],z=W[seg+1],ka=Math.round(a[0]*n),kz=Math.max(ka+1,Math.round(z[0]*n));
-    const f=Math.min(1,(k-ka)/(kz-ka)),bridge=(w[k]-w[ka])-f*(w[kz]-w[ka]);
-    let v=a[1]+(z[1]-a[1])*f+bridge;
-    v+=(Math.random()-.5)*rg*.07;if(v>b.h)v=2*b.h-v;if(v<b.l)v=2*b.l-v;v=Math.min(b.h,Math.max(b.l,v));out[k-1]=Math.round(v*q)/q}
+    const a=W[seg],z=W[seg+1],ka=Math.round(a[0]*n),kz=Math.max(ka+1,Math.min(n,Math.round(z[0]*n)));
+    const f=Math.max(0,Math.min(1,(u[k]-u[ka])/(u[kz]-u[ka]||1))),bridge=(w[k]-w[ka])-f*(w[kz]-w[ka]);
+    let v=a[1]+(z[1]-a[1])*f+bridge;if(v>b.h)v=2*b.h-v;if(v<b.l)v=2*b.l-v;v=Math.min(b.h,Math.max(b.l,v));out[k-1]=Math.round(v*q)/q}
   // make sure the extremes are really visited and the last tick is the close
   const i1=Math.max(0,Math.min(n-2,Math.round(t1*n)-1)),i2=Math.max(i1+1,Math.min(n-2,Math.round(t2*n)-1));
   out[i1]=lowFirst?b.l:b.h;out[i2]=lowFirst?b.h:b.l;out[n-1]=b.c;return out;
@@ -406,15 +408,18 @@ function tick(){const r=adv();render();return r}
 function stepCandle(){const c0=ci;let g=0;while(ci===c0&&adv()&&g++<20000){}render()}
 const PLAY='<path d="M7 4l13 8-13 8z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
 function play(){if(playing||!live)return;playing=true;$('plIco').innerHTML=PAUSE;lastTs=0;raf=requestAnimationFrame(loop)}
-let slowNow=false,slowHold=0,fillNow=false;
+let nextDraw=0,slowNow=false,slowHold=0,fillNow=false;
 function loop(ts){
   if(!playing)return;
   if(remoteDriving){raf=requestAnimationFrame(loop);return}
   const dt=lastTs?Math.min(100,ts-lastTs):16;lastTs=ts;
   const nz=SPEEDS[spdI][1]>1&&performance.now()<slowHold;if(nz!==slowNow){slowNow=nz;$('bSpd').textContent=nz?'1x':SPEEDS[spdI][0]}
+  const st0=ci+'|'+positions.length+'|'+history.length;
   cprog+=dt*(nz?1:SPEEDS[spdI][1])/tfMs;
   for(let g=0;playing&&g<30000;g++){if(tk<path.length?tt[tk]>cprog:cprog<1)break;if(!adv())break;if(fillNow){fillNow=false;cprog=Math.max(0,tt[tk-1]||0);break}}
-  render();if(playing)raf=requestAnimationFrame(loop);
+  // layar diperbarui per lompatan tick seperti MT5; candle baru, entry, dan close langsung digambar
+  if(!playing||ts>=nextDraw||st0!==ci+'|'+positions.length+'|'+history.length){render();nextDraw=ts+45+Math.random()*50}
+  if(playing)raf=requestAnimationFrame(loop);
 }
 function pause(){if(slowNow){slowNow=false;$('bSpd').textContent=SPEEDS[spdI][0]}playing=false;remoteDriving=false;cancelAnimationFrame(raf);clearTimeout(timer);$('plIco').innerHTML=PLAY}
 
