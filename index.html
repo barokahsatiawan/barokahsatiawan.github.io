@@ -391,7 +391,7 @@ function back(){pause();if(!snaps.length)return;
   const z=snaps[snaps.length-1];ci=z.ci;balance=z.balance;seq=Math.max(seq,z.seq);positions=cl(z.positions).filter(p=>!(p.zsrc&&zoneUsed.includes(p.zsrc)));pend=cl(z.pend).filter(o=>!o.hidden);history=cl(z.history);if(z.tx)txns=cl(z.tx);{const got=new Set([...positions,...history].map(p=>p.zsrc).filter(Boolean));for(const o of zoneLog)if(!got.has(o.id)&&!zoneUsed.includes(o.id))pend.push({...o})}
   startCandle();follow=true;fPin=null;toast('Mundur ke '+tAx(live.t));render()}
 function restart(){
-  pause();positions=[];history=[];pend=[];zoneLog=[];zoneUsed=[];zoneNo=0;zoneCtx=null;rects=[];snaps=[];seq=1;bal0=balance=num('bal0')||1000;
+  pause();positions=[];history=[];pend=[];zoneLog=[];zoneUsed=[];zoneNo=0;zoneCtx=null;rects=[];holdT=0;snaps=[];seq=1;bal0=balance=num('bal0')||1000;
   $('lSym').textContent=$('symI').value||'SYMBOL';$('lDesc').textContent=$('descI').value;
   const st=fromInp($('start').value);ci=bars.findIndex(b=>b.t>=st);if(ci<0)ci=bars.length-1;
   from=Math.max(0,ci-Math.max(0,parseInt($('pre').value)||0));openCandle();follow=true;fPin=null;render();
@@ -414,6 +414,7 @@ function loop(ts){
   if(!playing)return;
   if(remoteDriving){raf=requestAnimationFrame(loop);return}
   const dt=lastTs?Math.min(100,ts-lastTs):16;lastTs=ts;
+  if(ts<holdT){raf=requestAnimationFrame(loop);return}
   const nz=SPEEDS[spdI][1]>SLOW&&performance.now()<slowHold;if(nz!==slowNow){slowNow=nz;$('bSpd').textContent=nz?SLOW+'x':SPEEDS[spdI][0]}
   const st0=ci+'|'+positions.length+'|'+history.length;
   cprog+=dt*(nz?SLOW:SPEEDS[spdI][1])/tfMs;
@@ -452,12 +453,16 @@ const kind=(side,px)=>side==='buy'?(px<ask()?'buy limit':'buy stop'):(px>bid()?'
 // p0 = harga tick sebelumnya, untuk mendeteksi garis RR yang tersentuh atau terlompati dari arah mana pun
 // kotak biru-merah: menyentuh satu warna menutup semua posisi warna lawannya
 const brS=r=>r.s||(r.p2>r.p1?'buy':'sell');
-const brClose=side=>{for(const p of positions.slice())if(p.bs&&p.side===side)close(p.id,pl(p)>0?'TP':'')};
-function checkPend(p0){const sp=ask()-bid();
+let holdT=0; // replay ditahan sampai waktu ini: bunyi close selesai dulu, baru entry berikutnya
+const brClose=side=>{let n=0;for(const p of positions.slice())if(p.bs&&p.side===side){close(p.id,pl(p)>0?'TP':'');n++}
+  if(n){fillNow=true;const q=AC&&AC.state==='running'?Math.max(0,tukNext-AC.currentTime)*1000:0;holdT=performance.now()+Math.max(300,q+300)}return n};
+function checkPend(p0){const sp=ask()-bid();let cls=0;
   for(const r of rects){if(r.k!=='br'||!r.id||ci<Math.min(r.i1,r.i2)||ci>Math.max(r.i1,r.i2))continue;
-    if(brS(r)==='sell'){const e=Math.min(r.p1,r.p2);if(p0<e&&bid()>=e)brClose('buy')}else{const e=Math.max(r.p1,r.p2);if(p0+sp>e&&ask()<=e)brClose('sell')}}
-  for(const o of pend.slice()){if(o.hidden&&ci<o.a)continue;if(o.hidden&&ci>o.b){pend.splice(pend.indexOf(o),1);continue}if(o.wait){if(o.type[0]==='s'?bid()<o.lo:ask()>o.hi)o.wait=false;else continue}const hit=o.rr?Math.min(p0,bid())<=o.price&&Math.max(p0,bid())>=o.price:o.hidden?(o.type[0]==='s'?bid()>=o.price:ask()<=o.price):o.type==='buy limit'?ask()<=o.price:o.type==='buy stop'?ask()>=o.price:o.type==='sell limit'?bid()>=o.price:bid()<=o.price;
-  if(hit){fillNow=true;slowHold=performance.now()+3000;pend.splice(pend.indexOf(o),1);if(o.bs)brClose(o.type[0]==='b'?'sell':'buy');openPos(o.type.split(' ')[0],o.lot,o.sl,o.tp,'Pending kena: ');if(o.hidden){const q=positions[positions.length-1];q.zsrc=o.id;q.zn=o.zn;q.zid=o.zid;if(o.bs)q.bs=1;if(o.rr){q.rr=1;q.zt=o.zt}q.open=Math.min(o.hi,Math.max(o.lo,o.price));if(o.tpD>0)q.tp=+(o.type[0]==='s'?q.open-o.tpD:q.open+o.tpD).toFixed(digits)}}}}
+    if(brS(r)==='sell'){const e=Math.min(r.p1,r.p2);if(p0<e&&bid()>=e)cls+=brClose('buy')}else{const e=Math.max(r.p1,r.p2);if(p0+sp>e&&ask()<=e)cls+=brClose('sell')}}
+  for(const o of pend.slice()){if(o.hidden&&ci<o.a)continue;if(o.hidden&&ci>o.b&&!o.due){pend.splice(pend.indexOf(o),1);continue}if(o.wait){if(o.type[0]==='s'?bid()<o.lo:ask()>o.hi)o.wait=false;else continue}const hit=o.due?true:o.rr?Math.min(p0,bid())<=o.price&&Math.max(p0,bid())>=o.price:o.hidden?(o.type[0]==='s'?bid()>=o.price:ask()<=o.price):o.type==='buy limit'?ask()<=o.price:o.type==='buy stop'?ask()>=o.price:o.type==='sell limit'?bid()>=o.price:bid()<=o.price;
+  // entry yang kena bersamaan dengan close ditunda ke tick berikutnya (harganya tetap)
+  if(hit&&o.bs){cls+=brClose(o.type[0]==='b'?'sell':'buy');if(cls){o.due=1;continue}}
+  if(hit){fillNow=true;slowHold=performance.now()+3000;pend.splice(pend.indexOf(o),1);openPos(o.type.split(' ')[0],o.lot,o.sl,o.tp,'Pending kena: ');if(o.hidden){const q=positions[positions.length-1];q.zsrc=o.id;q.zn=o.zn;q.zid=o.zid;if(o.bs)q.bs=1;if(o.rr){q.rr=1;q.zt=o.zt}q.open=Math.min(o.hi,Math.max(o.lo,o.price));if(o.tpD>0)q.tp=+(o.type[0]==='s'?q.open-o.tpD:q.open+o.tpD).toFixed(digits)}}}}
 function qInfo(){const px=num('qPx');$('qBuy').classList.toggle('on',qSide==='buy');$('qSell').classList.toggle('on',qSide==='sell');
   if(!(px>0)||!live){$('qInfo').textContent='Isi harga entry.';return}
   const k=kind(qSide,px),n=Math.max(1,parseInt($('qN').value)||1),d=num('qD')||0;
