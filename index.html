@@ -585,14 +585,13 @@ function mKids(a,b){const an=a.childNodes,bn=b.childNodes;
   while(an.length>bn.length)a.removeChild(a.lastChild)}
 function tradeView(){
   if(tlO&&(tlO.k==='fund'||tlO.k==='baldlg')&&$('trade').firstChild)return; // jangan gambar ulang di belakang dialog blur (berat di iPhone)
-  const a=acct(),hasPos=positions.length>0,pO=pend.some(o=>!o.hidden),hasOrd=pO,zH=zoneHTML();
+  const a=acct(),hasPos=positions.length>0,pO=pend.some(o=>!o.hidden),hasOrd=pO; // zona hanya ditampilkan di Quotes
   const el=$('trade'),st=el.scrollTop;
   const row=(l,v)=>`<div class="tls"><span>${l}</span><span>${v}</span></div>`;
   const fl=hasPos?(a.fl<0?'#E5533D':'#3D8BFF'):'var(--ink)';
   let h=`<div class="tlh"><button class="tlhb" data-a="baldlg" aria-label="${T('demoAccount')}"><img src="${IMG_W}" decoding="sync" style="width:143.18%;left:-17.42%;top:-13.64%"></button><span class="tlfl" style="color:${fl}">${hasPos?m2(a.fl)+' USD':'USD'}</span><button class="tlhb" data-a="neworder" aria-label="${T('newOrder')}"><img src="${IMG_P}" decoding="sync" style="width:158.33%;left:-27.27%;top:-11.36%"></button></div>
   <section class="tlsm">${row(T('balance')+':',m2(balance))}${row(T('equity')+':',m2(a.eq))}${hasPos?row(T('margin')+':',m2(a.mg)):''}${row(T('freeMargin')+':',m2(a.eq-a.mg))}${hasPos&&a.mg?row(T('marginLevel')+':',m2(a.eq/a.mg*100)):''}</section>`;
-  $('tradeE').innerHTML=(!hasPos&&!hasOrd&&!zH)?`<div class="tlem"><svg width="150" height="144" viewBox="0 0 480 460" fill="none" stroke="var(--ink)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"><path d="M60 295 L200 172 L258 224 L415 72"/><path d="M348 60 H426 V138"/><path d="M92 385 L196 290 M212 390 L306 296"/></svg></div>`:'';$('tradeE').classList.toggle('on',!hasPos&&!hasOrd&&!zH);
-  if(zH)h+='<div class="tlb"><span class="hc">Zona</span></div><div class="tlo2">'+zH.replace('<div class="sec">Zona</div>','')+'</div>';
+  $('tradeE').innerHTML=(!hasPos&&!hasOrd)?`<div class="tlem"><svg width="150" height="144" viewBox="0 0 480 460" fill="none" stroke="var(--ink)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"><path d="M60 295 L200 172 L258 224 L415 72"/><path d="M348 60 H426 V138"/><path d="M92 385 L196 290 M212 390 L306 296"/></svg></div>`:'';$('tradeE').classList.toggle('on',!hasPos&&!hasOrd);
   if(hasPos||hasOrd){
     if(hasPos){h+=`<div class="tlb"><span class="hc">${T('positions')}</span><button data-a="bulk" aria-label="more"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>`;
       if(!tlFold.pos)h+=positions.map(p=>{const v=pl(p),px=p.side==='buy'?bid():ask();return `<button class="tlr" data-tp="${p.id}"><span class="l"><span class="hc t1">${sideTxt(p.side,p.lot)}</span><span class="ht t2" style="font-size:15px;letter-spacing:-.6px">${fp(p.open)}${ARW}${fp(px)}</span></span><span class="hc big" style="color:${pnlTone(v)}">${m2(v)}</span></button>`}).join('')}
