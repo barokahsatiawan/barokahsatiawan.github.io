@@ -385,7 +385,7 @@ function genTimes(n){const d=new Array(n);let s=0;for(let i=0;i<n;i++){let e=-Ma
   const out=new Array(n);let c=0;for(let i=0;i<n;i++){c+=d[i];out[i]=c/s}out[n-1]=1;return out}
 function startCandle(){const b=bars[ci];const au=tfMs/500,tp=num('tpc'),nt=tp>0?tp:Math.min(au*1.5,Math.max(au*.5,b.tv>0?b.tv:au));path=buildPath(b,Math.min(6000,nt));tt=genTimes(path.length);tk=0;acc=0;cprog=0;live={t:b.t,o:b.o,h:b.o,l:b.o,c:b.o}}
 const cl=a=>a.map(o=>({...o}));
-function openCandle(){startCandle();snaps.push({ci,balance,seq,positions:cl(positions),pend:cl(pend),history:cl(history),tx:cl(txns)})}
+function openCandle(){startCandle();snaps.push({ci,balance,seq,positions:cl(positions),pend:cl(pend.filter(o=>!o.hidden)),history:cl(history),tx:cl(txns)});if(snaps.length>400)snaps.splice(0,snaps.length-400)} // batasi riwayat Mundur agar memori tidak terus membengkak
 function back(){pause();if(!snaps.length)return;
   if(tk<=2&&snaps.length>1)snaps.pop();
   const z=snaps[snaps.length-1];ci=z.ci;balance=z.balance;seq=Math.max(seq,z.seq);positions=cl(z.positions).filter(p=>!(p.zsrc&&zoneUsed.includes(p.zsrc)));pend=cl(z.pend).filter(o=>!o.hidden);history=cl(z.history);if(z.tx)txns=cl(z.tx);{const got=new Set([...positions,...history].map(p=>p.zsrc).filter(Boolean));for(const o of zoneLog)if(!got.has(o.id)&&!zoneUsed.includes(o.id))pend.push({...o})}
@@ -808,7 +808,9 @@ function drawRR(r,x,y){
   box('rgba(38,166,154,.24)',ye,yt);box('rgba(239,83,80,.30)',ye,ys);
   if(f!=null&&f!==r.p1)box((f>r.p1)===(r.p2>r.p1)?'rgba(120,205,190,.30)':'rgba(255,120,120,.30)',ye,y(f));
   line('#9a9aa0',ye)}
-function draw(){if(!fontOK)return;ohlc();
+function draw(){
+  if(!window.__mtc){const c=document.getElementById('cv').getContext('2d'),mt=c.measureText.bind(c),M=new Map();window.__mtc=1;c.measureText=t=>{const k=c.font+'|'+(c.letterSpacing||'')+'|'+t;let v=M.get(k);if(!v){if(M.size>4000)M.clear();const r=mt(t);v={width:r.width,actualBoundingBoxAscent:r.actualBoundingBoxAscent,actualBoundingBoxDescent:r.actualBoundingBoxDescent};M.set(k,v)}return v}} // simpan lebar teks agar tidak diukur ulang tiap frame
+if(!fontOK)return;ohlc();
   const dpr=devicePixelRatio||1,W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const P=PAL[theme];ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
