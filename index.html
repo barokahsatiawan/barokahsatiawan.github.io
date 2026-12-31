@@ -941,6 +941,12 @@ $('azN').addEventListener('change',()=>{$('azN').value=azCnt()});$('azRR').addEv
 $('snd').onchange=()=>{try{localStorage.setItem('mt5sim_snd',$('snd').value)}catch(e){}tuk()};$('vol').oninput=()=>{setVol();try{localStorage.setItem('mt5sim_vol',$('vol').value)}catch(e){}};
 try{const a=localStorage.getItem('mt5sim_snd'),v=localStorage.getItem('mt5sim_vol');if(a!==null)$('snd').value=a;if(v!==null)$('vol').value=v}catch(e){}
 $('apply').onclick=()=>{restart();$('tabs').children[1].click()};
+// ganti tanggal "Mulai replay dari" -> replay langsung pindah ke tanggal itu
+$('start').addEventListener('change',()=>{if(!bars.length)return;const e=$('start'),v=fromInp(e.value);if(!isFinite(v))return;
+  const t0=bars[0].t,t1=bars[bars.length-1].t;
+  const out=v<t0||v>t1;if(out)e.value=toInp(v<t0?t0:t1);
+  if(positions.length&&!confirm('Pindah replay ke tanggal ini? Posisi yang sedang terbuka akan dihapus.'))return;
+  restart();toast(out?'Tanggal di luar data CSV ('+tFull(t0)+' s/d '+tFull(t1)+' WIB). Replay mulai dari '+tFull(bars[ci].t):'Replay mulai dari '+tFull(bars[ci].t)+' WIB')});
 $('clrObj').onclick=()=>{rects=[];zoneNo=0;zoneLog=[];pend=pend.filter(q=>!q.hidden);render();toast('Kotak dan entry zona dihapus')};
 $('demo').onclick=()=>{rawT=null;csvMeta=null;csvAbs=false;tzShow(null);loadBars(demoData(),2,'Sekarang memakai <b>data contoh acak</b> (lonjakan buatan pukul 15:30), bukan harga asli.',Date.UTC(2025,10,13,15,0),{sym:'CONTOH',tf:'M5'});$('tabs').children[1].click()};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=parseCSV(await f.text());e.target.value='';
