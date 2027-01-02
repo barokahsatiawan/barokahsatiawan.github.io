@@ -280,9 +280,9 @@ const fp=(v,d=digits)=>v.toFixed(d);
 const money=v=>{const s=Math.abs(v).toFixed(2).split('.');return (v<0?'-':'')+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'.'+s[1]};
 const sg=v=>(v>0?'+':'')+money(v);
 /* ---- mata uang tampilan: semua hitungan tetap USD, hanya tampilan yang dikali kurs ---- */
-const CURS={USD:1,IDR:18400,THB:34,MYR:4.18,VND:26030.01},LANG_CUR={en:'USD',id:'IDR',th:'THB',ms:'MYR',vi:'VND'},LANG_NM={en:'English',id:'Bahasa Indonesia',th:'ภาษาไทย',ms:'Bahasa Melayu',vi:'Tiếng Việt'};
+const CURS={USD:1,IDR:18400,THB:34,MYR:4.18,VND:26030},LANG_CUR={en:'USD',id:'IDR',th:'THB',ms:'MYR',vi:'VND'},LANG_NM={en:'English',id:'Bahasa Indonesia',th:'ภาษาไทย',ms:'Bahasa Melayu',vi:'Tiếng Việt'};
 let CUR={c:'USD',r:{...CURS}};
-try{const o=JSON.parse(localStorage.getItem('mt5sim_cur')||'null');if(o){if(CURS[o.c]!=null)CUR.c=o.c;for(const k in CURS)if(o.r&&+o.r[k]>0)CUR.r[k]=+o.r[k]}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('mt5sim_cur')||'null');if(o){if(CURS[o.c]!=null)CUR.c=o.c;for(const k in CURS)if(o.r&&+o.r[k]>0)CUR.r[k]=+o.r[k];if(CUR.r.VND===26030.01)CUR.r.VND=26030}}catch(e){}
 const curSave=()=>{try{localStorage.setItem('mt5sim_cur',JSON.stringify(CUR))}catch(e){}};
 const curR=()=>CUR.c==='USD'?1:(+CUR.r[CUR.c]||1),cc=()=>CUR.c;
 const m2c=v=>m2(v*curR()),sgc=v=>sg(v*curR());
@@ -957,7 +957,7 @@ try{if(!localStorage.getItem('mt5sim_snd_ok')){localStorage.setItem('mt5sim_snd_
   const a=localStorage.getItem('mt5sim_snd'),v=localStorage.getItem('mt5sim_vol');if(a!==null)$('snd').value=a;if(v!==null)$('vol').value=v}catch(e){}
 $('apply').onclick=()=>{restart();$('tabs').children[1].click()};
 /* ---------- Bahasa & mata uang ---------- */
-const fmtRate=(c,v)=>{const d=c==='IDR'?0:2;return Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const fmtRate=(c,v)=>{const d=(c==='IDR'||c==='VND')?0:2;return Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d})};
 const parseRate=t=>{t=String(t).replace(/\s/g,'');if(!t)return NaN;const d=t.lastIndexOf(','),p=t.lastIndexOf('.');
   if(d>=0&&p>=0)t=d>p?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
   else if(d>=0)t=t.replace(/\./g,'').replace(',','.');
