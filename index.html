@@ -416,8 +416,12 @@ function adv(){
   if(rects.length)armZones();const p0=live.c;
   if(tk>=path.length){if(ci>=bars.length-1){pause();toast('Data candle habis');return false}const carry=Math.max(0,cprog-1);ci++;openCandle();cprog=carry}
   const prev=live.c,v=path[tk++];cprog=Math.max(cprog,tt[tk-1]||0);if(v!==prev)lastDir=v>prev?1:-1;
-  live.c=v;if(v>live.h)live.h=v;if(v<live.l)live.l=v;checkPend(p0);checkStops();return true;
+  live.c=v;if(v>live.h)live.h=v;if(v<live.l)live.l=v;checkPend(p0);checkStops();stopOut();return true;
 }
+// Stop out: kalau saldo tidak sanggup menahan floating (ekuitas habis), semua posisi ditutup dan saldo menjadi 0.00
+function stopOut(){if(!positions.length)return;const a=acct();if(a.eq>0)return;
+  tukMute=true;try{for(const p of positions.slice())close(p.id,'SO')}finally{tukMute=false}
+  tukClose();balance=0;toast('Stop out: semua posisi ditutup, saldo '+(CUR.c==='VND'?'0':'0.00'))}
 function tick(){const r=adv();render();return r}
 function stepCandle(){const c0=ci;let g=0;while(ci===c0&&adv()&&g++<20000){}render()}
 const PLAY='<path d="M7 4l13 8-13 8z"/>',PAUSE='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
