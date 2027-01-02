@@ -626,7 +626,7 @@ function histView(){
   if(sig===tlSig&&el.firstChild)return;tlSig=sig;
   const atBot=el.scrollHeight-el.scrollTop-el.clientHeight<80||!el.firstChild,st=el.scrollTop;
   const tr=history.filter(h=>inPer(h.ct)),tx=txns.filter(x=>inPer(x.t));
-  const bal=x=>({t:x.t,html:tlRow(`data-tx="${x.id}"`,x.kind!=='DEPOSIT'&&TL.lang==='ms'?T('balWd'):T('balanceOp'),esc(txCm(x)),(x.kind==='DEPOSIT'?'':'-')+m2c(x.amount),x.kind==='DEPOSIT'?BLU:RED,tFull(x.t))});
+  const bal=x=>({t:x.t,html:tlRow(`data-tx="${x.id}"`,x.kind!=='DEPOSIT'?'Balance':T('balanceOp'),esc(txCm(x)),(x.kind==='DEPOSIT'?'':'-')+m2c(x.amount),x.kind==='DEPOSIT'?BLU:RED,tFull(x.t))});
   let rows=[];
   if(tlSeg==='Positions')rows=tr.map(h=>({t:h.ct,html:tlRow(`data-tr="${h.id}"`,sideTxt(h.side,h.lot),fp(h.open)+ARW+fp(h.close),m2c(h.profit),pnlTone(h.profit),tFull(h.ct))})).concat(tx.map(bal));
   else if(tlSeg==='Orders')rows=tr.flatMap(h=>[{t:h.t,html:tlRow(`data-tr="${h.id}"`,sideTxt(h.side,h.lot),h.lot.toFixed(2)+' / '+h.lot.toFixed(2)+' at '+fp(h.open),T('filled'),'#8E8E93',tFull(h.t))},{t:h.ct,html:tlRow(`data-tr="${h.id}"`,sideTxt(h.side==='buy'?'sell':'buy',h.lot),h.lot.toFixed(2)+' / '+h.lot.toFixed(2)+' at '+fp(h.close)+(h.why?' · '+h.why.toLowerCase():''),T('filled'),'#8E8E93',tFull(h.ct))}]);
